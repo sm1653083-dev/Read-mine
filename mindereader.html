@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuraLink - Mind Reader Interface</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #050508;
+            color: #e0e0ff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* Animated Background */
+        .bg-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: -2;
+        }
+
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: rgba(0, 255, 255, 0.5);
+            border-radius: 50%;
+            animation: float 15s infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            padding: 40px 20px 20px;
+            position: relative;
+        }
+
+        .logo {
+            font-size: 3rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #00ffff, #ff00ff, #00ffff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 8px;
+            text-transform: uppercase;
+            animation: glow 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { filter: drop-shadow(0 0 20px rgba(0, 255, 255, 0.5)); }
+            to { filter: drop-shadow(0 0 40px rgba(255, 0, 255, 0.5)); }
+        }
+
+        .subtitle {
+            color: #666;
+            margin-top: 10px;
+            font-size: 1.1rem;
+            letter-spacing: 4px;
+        }
+
+        /* Status Bar */
+        .status-bar {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            padding: 20px;
+            flex-wrap: wrap;
+        }
+
+        .status-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            padding: 15px 25px;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #00ff88;
+            box-shadow: 0 0 10px #00ff88;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* Main Container */
+        .main-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 1fr 2fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 900px) {
+            .main-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Panel Styling */
+        .panel {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(0, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #00ffff, transparent);
+        }
+
+        .panel-title {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            color: #00ffff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .panel-title::before {
+            content: '◆';
+            color: #ff00ff;
+        }
+
+        /* Brain Wave Visualizer */
+        .wave-container {
+            height: 200px;
+            position: relative;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Thought Display */
+        .thought-box {
+            min-height: 150px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 0, 255, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            font-size: 1.5rem;
+            line-height: 1.6;
+            color: #00ffff;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .thought-box::after {
+            content: '|';
+            animation: blink 1s infinite;
+            color: #ff00ff;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        .confidence-bar {
+            margin-top: 20px;
+        }
+
+        .confidence-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+            color: #888;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ffff, #ff00ff);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+
+        /* Emotion Grid */
+        .emotion-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .emotion-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid transparent;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .emotion-item:hover, .emotion-item.active {
+            border-color: #00ffff;
+            background: rgba(0, 255, 255, 0.1);
+            transform: scale(1.05);
+        }
+
+        .emotion-icon {
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+
+        .emotion-name {
+            font-size: 0.85rem;
+            color: #aaa;
+        }
+
+        .emotion-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #00ffff;
+            margin-top: 5px;
+        }
+
+        /* Neural Metrics */
+        .metric-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .metric-name {
+            color: #888;
+            font-size: 0.9rem;
+        }
+
+        .metric-value {
+            color: #00ffff;
+            font-weight: bold;
+            font-family: monospace;
+        }
+
+        /* Control Buttons */
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 30px 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            border: none;
+            border-radius: 30px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00ffff, #0088ff);
+            color: #000;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.3);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff0066, #ff00ff);
+            color: #fff;
+            box-shadow: 0 0 30px rgba(255, 0, 102, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 40px rgba(0, 255, 255, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        /* Scanning Effect */
+        .scan-line {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #00ffff, transparent);
+            box-shadow: 0 0 20px #00ffff;
+            animation: scan 4s linear infinite;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .scanning .scan-line {
+            opacity: 1;
+        }
+
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100vh; }
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 255, 255, 0.1);
+            border: 1px solid #00ffff;
+            padding: 15px 25px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            transform: translateX(400px);
+            transition: transform 0.5s;
+            z-index: 1001;
+            max-width: 300px;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 40px 20px;
+            color: #444;
+            font-size: 0.9rem;
+        }
+
+        .footer span {
+            color: #00ffff;
+        }
+
+        /* Glitch Effect */
+        .glitch {
+            position: relative;
+        }
+
+        .glitch::before,
+        .glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .glitch::before {
+            left: 2px;
+            text-shadow: -2px 0 #ff00ff;
+            clip: rect(24px, 550px, 90px, 0);
+            animation: glitch-anim 3s infinite linear alternate-reverse;
+        }
+
+        .glitch::after {
+            left: -2px;
+            text-shadow: -2px 0 #00ffff;
+            clip: rect(85px, 550px, 140px, 0);
+            animation: glitch-anim 2s infinite linear alternate-reverse;
+        }
+
+        @keyframes glitch-anim {
+            0% { clip: rect(10px, 9999px, 50px, 0); }
+            20% { clip: rect(80px, 9999px, 120px, 0); }
+            40% { clip: rect(30px, 9999px, 80px, 0); }
+            60% { clip: rect(60px, 9999px, 100px, 0); }
+            80% { clip: rect(20px, 9999px, 70px, 0); }
+            100% { clip: rect(90px, 9999px, 130px, 0); }
+        }
+
+        /* Author Credit Section */
+        .author-credit {
+            background: rgba(0, 0, 0, 0.6);
+            border-top: 1px solid rgba(0, 255, 255, 0.2);
+            padding: 30px 20px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .author-credit::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #ff00ff, #00ffff, #ff00ff, transparent);
+            animation: border-glow 3s linear infinite;
+        }
+
+        @keyframes border-glow {
+            0% { opacity: 0.5; }
+            50% { opacity: 1; }
+            100% { opacity: 0.5; }
+        }
+
+        .author-credit-inner {
+            max-width: 600px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .author-label {
+            font-size: 0.85rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            margin-bottom: 10px;
+        }
+
+        .author-name {
+            font-size: 2rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #00ffff, #ff00ff, #00ffff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 3px;
+            animation: author-glow 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes author-glow {
+            from { filter: drop-shadow(0 0 10px rgba(0, 255, 255, 0.3)); }
+            to { filter: drop-shadow(0 0 25px rgba(255, 0, 255, 0.5)); }
+        }
+
+        .author-title {
+            color: #888;
+            margin-top: 8px;
+            font-size: 0.95rem;
+            letter-spacing: 2px;
+        }
+
+        .author-divider {
+            width: 60px;
+            height: 2px;
+            background: linear-gradient(90deg, #00ffff, #ff00ff);
+            margin: 15px auto;
+            border-radius: 1px;
+        }
+
+        .author-social {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        .author-social a {
+            color: #666;
+            text-decoration: none;
+            font-size: 1.2rem;
+            transition: all 0.3s;
+            padding: 8px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .author-social a:hover {
+            color: #00ffff;
+            border-color: #00ffff;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.3);
+            transform: translateY(-3px);
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .logo { font-size: 2rem; letter-spacing: 4px; }
+            .thought-box { font-size: 1.2rem; }
+            .main-container { padding: 10px; gap: 15px; }
+            .panel { padding: 15px; }
+            .author-name { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="particles" id="particles"></div>
+    <div class="scan-line"></div>
+
+    <!-- Notification -->
+    <div class="notification" id="notification">
+        <strong style="color: #00ffff;">Neural Link Established</strong><br>
+        <span style="font-size: 0.9rem; color: #aaa;">Brain wave synchronization complete.</span>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+        <h1 class="logo glitch" data-text="NEURALINK">NEURALINK</h1>
+        <p class="subtitle">Direct Neural Interface // Thought Translation Protocol</p>
+    </header>
+
+    <!-- Status Bar -->
+    <div class="status-bar">
+        <div class="status-item">
+            <div class="status-dot"></div>
+            <span>System Online</span>
+        </div>
+        <div class="status-item">
+            <div class="status-dot" style="background: #ff00ff; box-shadow: 0 0 10px #ff00ff;"></div>
+            <span>Neural Chip: Active</span>
+        </div>
+        <div class="status-item">
+            <div class="status-dot" style="background: #00ffff; box-shadow: 0 0 10px #00ffff;"></div>
+            <span>Signal Strength: 98%</span>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-container">
+        <!-- Left Panel: Brain Metrics -->
+        <div class="panel">
+            <h2 class="panel-title">Neural Metrics</h2>
+            
+            <div class="wave-container">
+                <canvas id="brainWave"></canvas>
+            </div>
+
+            <div class="metric-item">
+                <span class="metric-name">Alpha Waves</span>
+                <span class="metric-value" id="alpha">8.5 Hz</span>
+            </div>
+            <div class="metric-item">
+                <span class="metric-name">Beta Waves</span>
+                <span class="metric-value" id="beta">18.2 Hz</span>
+            </div>
+            <div class="metric-item">
+                <span class="metric-name">Gamma Waves</span>
+                <span class="metric-value" id="gamma">42.1 Hz</span>
+            </div>
+            <div class="metric-item">
+                <span class="metric-name">Theta Waves</span>
+                <span class="metric-value" id="theta">5.3 Hz</span>
+            </div>
+            <div class="metric-item">
+                <span class="metric-name">Neural Latency</span>
+                <span class="metric-value" id="latency">12ms</span>
+            </div>
+        </div>
+
+        <!-- Center Panel: Thought Translation -->
+        <div class="panel">
+            <h2 class="panel-title">Thought Translation</h2>
+            
+            <div class="thought-box" id="thoughtBox">
+                Waiting for neural input...
+            </div>
+
+            <div class="confidence-bar">
+                <div class="confidence-label">
+                    <span>Translation Confidence</span>
+                    <span id="confidenceText">0%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="confidenceBar" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div style="margin-top: 20px; padding: 15px; background: rgba(0,0,0,0.3); border-radius: 10px; font-size: 0.9rem; color: #888; line-height: 1.6;">
+                <strong style="color: #00ffff;">Instructions:</strong><br>
+                1. Focus your mind on a specific thought<br>
+                2. The system will detect neural patterns<br>
+                3. Your thoughts will appear above<br>
+                4. Keep your mind clear for best results
+            </div>
+        </div>
+
+        <!-- Right Panel: Emotion Analysis -->
+        <div class="panel">
+            <h2 class="panel-title">Emotion Analysis</h2>
+            
+            <div class="emotion-grid">
+                <div class="emotion-item" id="joy">
+                    <div class="emotion-icon">😊</div>
+                    <div class="emotion-name">Joy</div>
+                    <div class="emotion-value">0%</div>
+                </div>
+                <div class="emotion-item" id="sadness">
+                    <div class="emotion-icon">😢</div>
+                    <div class="emotion-name">Sadness</div>
+                    <div class="emotion-value">0%</div>
+                </div>
+                <div class="emotion-item" id="anger">
+                    <div class="emotion-icon">😠</div>
+                    <div class="emotion-name">Anger</div>
+                    <div class="emotion-value">0%</div>
+                </div>
+                <div class="emotion-item" id="fear">
+                    <div class="emotion-icon">😨</div>
+                    <div class="emotion-name">Fear</div>
+                    <div class="emotion-value">0%</div>
+                </div>
+                <div class="emotion-item" id="surprise">
+                    <div class="emotion-icon">😲</div>
+                    <div class="emotion-name">Surprise</div>
+                    <div class="emotion-value">0%</div>
+                </div>
+                <div class="emotion-item" id="neutral">
+                    <div class="emotion-icon">😐</div>
+                    <div class="emotion-name">Neutral</div>
+                    <div class="emotion-value">0%</div>
+                </div>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <div class="confidence-label">
+                    <span>Focus Level</span>
+                    <span id="focusText">0%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="focusBar" style="width: 0%; background: linear-gradient(90deg, #ff00ff, #ff0066);"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+        <button class="btn btn-primary" onclick="startReading()">Start Neural Scan</button>
+        <button class="btn btn-danger" onclick="stopReading()">Disconnect</button>
+    </div>
+
+    <!-- Author Credit Section -->
+    <div class="author-credit">
+        <div class="author-credit-inner">
+            <div class="author-label">Designed & Developed By</div>
+            <div class="author-name">M. Shamim</div>
+            <div class="author-divider"></div>
+            <div class="author-title">Full Stack Developer | UI/UX Designer</div>
+            <div class="author-social">
+                <a href="#" title="GitHub">⚡</a>
+                <a href="#" title="LinkedIn">🔗</a>
+                <a href="#" title="Twitter">🐦</a>
+                <a href="#" title="Portfolio">🌐</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>NeuraLink Interface v2.0.4 | <span>Secure Neural Connection</span> | &copy; 2026</p>
+        <p style="margin-top: 10px; font-size: 0.8rem; color: #333;">This is a simulation for demonstration purposes only.</p>
+    </footer>
+
+    <script>
+        // Create particles
+        const particlesContainer = document.getElementById('particles');
+        for (let i = 0; i < 50; i++) {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            particle.style.left = Math.random() * 100 + '%';
+            particle.style.animationDelay = Math.random() * 15 + 's';
+            particle.style.animationDuration = (10 + Math.random() * 10) + 's';
+            particlesContainer.appendChild(particle);
+        }
+
+        // Brain Wave Canvas
+        const canvas = document.getElementById('brainWave');
+        const ctx = canvas.getContext('2d');
+        let animationId;
+        let time = 0;
+
+        function resizeCanvas() {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        function drawWaves() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const waves = [
+                { color: '#00ffff', amplitude: 30, frequency: 0.02, speed: 2, offset: 0 },
+                { color: '#ff00ff', amplitude: 20, frequency: 0.03, speed: 3, offset: 50 },
+                { color: '#00ff88', amplitude: 15, frequency: 0.01, speed: 1.5, offset: 100 }
+            ];
+
+            waves.forEach(wave => {
+                ctx.beginPath();
+                ctx.strokeStyle = wave.color;
+                ctx.lineWidth = 2;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = wave.color;
+
+                for (let x = 0; x < canvas.width; x++) {
+                    const y = canvas.height / 2 + 
+                        Math.sin(x * wave.frequency + time * wave.speed * 0.01 + wave.offset) * wave.amplitude +
+                        Math.sin(x * wave.frequency * 2 + time * wave.speed * 0.015) * (wave.amplitude / 2);
+                    
+                    if (x === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            });
+
+            time++;
+            animationId = requestAnimationFrame(drawWaves);
+        }
+        drawWaves();
+
+        // Thought simulation
+        const thoughts = [
+            "I wonder how this works...",
+            "This is amazing technology!",
+            "Can it really read my mind?",
+            "I am thinking about the future...",
+            "Neural interfaces are the next step...",
+            "What am I feeling right now?",
+            "The possibilities are endless...",
+            "Mind over matter...",
+            "This feels like science fiction...",
+            "I am connected to the machine...",
+            "My thoughts are becoming data...",
+            "The brain is a powerful computer...",
+            "I feel a strange connection...",
+            "Technology is evolving so fast...",
+            "What will the world look like in 2050?"
+        ];
+
+        let isReading = false;
+        let thoughtInterval;
+        let currentThought = "";
+        let charIndex = 0;
+
+        function startReading() {
+            if (isReading) return;
+            isReading = true;
+            document.body.classList.add('scanning');
+            
+            // Show notification
+            const notif = document.getElementById('notification');
+            notif.querySelector('strong').textContent = 'Neural Scan Initiated';
+            notif.querySelector('span').textContent = 'Calibrating brain wave patterns...';
+            notif.classList.add('show');
+            setTimeout(() => notif.classList.remove('show'), 3000);
+
+            // Start thought generation
+            generateThought();
+            
+            // Update metrics
+            updateMetrics();
+        }
+
+        function stopReading() {
+            isReading = false;
+            document.body.classList.remove('scanning');
+            clearInterval(thoughtInterval);
+            document.getElementById('thoughtBox').textContent = 'Connection terminated. Waiting for neural input...';
+            document.getElementById('confidenceBar').style.width = '0%';
+            document.getElementById('confidenceText').textContent = '0%';
+            
+            // Reset emotions
+            document.querySelectorAll('.emotion-item').forEach(item => {
+                item.classList.remove('active');
+                item.querySelector('.emotion-value').textContent = '0%';
+            });
+        }
+
+        function generateThought() {
+            const thought = thoughts[Math.floor(Math.random() * thoughts.length)];
+            currentThought = thought;
+            charIndex = 0;
+            
+            const thoughtBox = document.getElementById('thoughtBox');
+            thoughtBox.textContent = '';
+            
+            // Typewriter effect
+            const typeInterval = setInterval(() => {
+                if (!isReading) {
+                    clearInterval(typeInterval);
+                    return;
+                }
+                
+                if (charIndex < currentThought.length) {
+                    thoughtBox.textContent += currentThought[charIndex];
+                    charIndex++;
+                    
+                    // Update confidence
+                    const confidence = Math.min(100, Math.floor((charIndex / currentThought.length) * 100));
+                    document.getElementById('confidenceBar').style.width = confidence + '%';
+                    document.getElementById('confidenceText').textContent = confidence + '%';
+                } else {
+                    clearInterval(typeInterval);
+                    // Pause then next thought
+                    setTimeout(() => {
+                        if (isReading) generateThought();
+                    }, 2000);
+                }
+            }, 100);
+        }
+
+        function updateMetrics() {
+            if (!isReading) return;
+            
+            // Update wave frequencies
+            document.getElementById('alpha').textContent = (8 + Math.random() * 4).toFixed(1) + ' Hz';
+            document.getElementById('beta').textContent = (13 + Math.random() * 20).toFixed(1) + ' Hz';
+            document.getElementById('gamma').textContent = (30 + Math.random() * 20).toFixed(1) + ' Hz';
+            document.getElementById('theta').textContent = (4 + Math.random() * 4).toFixed(1) + ' Hz';
+            document.getElementById('latency').textContent = Math.floor(10 + Math.random() * 10) + 'ms';
+            
+            // Update emotions
+            const emotions = ['joy', 'sadness', 'anger', 'fear', 'surprise', 'neutral'];
+            const activeEmotion = emotions[Math.floor(Math.random() * emotions.length)];
+            
+            emotions.forEach(emo => {
+                const value = emo === activeEmotion ? Math.floor(60 + Math.random() * 40) : Math.floor(Math.random() * 30);
+                const element = document.getElementById(emo);
+                element.querySelector('.emotion-value').textContent = value + '%';
+                
+                if (emo === activeEmotion) {
+                    element.classList.add('active');
+                } else {
+                    element.classList.remove('active');
+                }
+            });
+            
+            // Update focus
+            const focus = Math.floor(50 + Math.random() * 50);
+            document.getElementById('focusBar').style.width = focus + '%';
+            document.getElementById('focusText').textContent = focus + '%';
+            
+            setTimeout(updateMetrics, 2000);
+        }
+
+        // Auto-start for demo
+        setTimeout(startReading, 1500);
+    </script>
+</body>
+</html>
